@@ -3,7 +3,7 @@
     "type": "composite",
     "title": "Time Grid",
     "description": "Puts the notes on an even time grid and lines up a waveform or spectrogram picture with them.",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "actions": [
         {
             "code": "dialog",
