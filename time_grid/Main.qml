@@ -8,7 +8,7 @@ ExtensionBlank {
     id: root
 
     implicitWidth: 620
-    implicitHeight: 480
+    implicitHeight: 640
 
     color: api.theme.backgroundPrimaryColor
 
@@ -75,11 +75,39 @@ ExtensionBlank {
         status = Core.alignMessage(res);
     }
 
-    function summary() {
-        if (image) {
-            return Core.tr("Image on bar %1, in the system of bars %2.", image.bar,
-                           Core.barsLabel(image.firstBar, image.lastBar));
+    // The clipboard, through a hidden text field: QML has no other way to it here.
+    TextEdit {
+        id: clipboard
+        visible: false
+        textFormat: TextEdit.PlainText
+    }
+
+    function copyText(text) {
+        clipboard.text = text;
+        clipboard.selectAll();
+        clipboard.copy();
+    }
+
+    function clipboardText() {
+        clipboard.text = "";
+        clipboard.paste();
+        return clipboard.text;
+    }
+
+    function pastePicture() {
+        var text = clipboardText(), label = Core.parsePictureLabel(text);
+        api.log.info("time_grid paste picture: label " + (label ? "found" : "not found"));
+        if (!label) {
+            status = Core.tr("Nothing to paste: press Copy picture in the picture page first.");
+            return;
         }
+        var res = Core.pastePicture(api.engraving, label.firstBar, label.lastBar);
+        api.log.info("time_grid paste picture: " + JSON.stringify(res));
+        refresh(true);
+        status = Core.pasteMessage(res);
+    }
+
+    function summary() {
         if (!rows.length) {
             return Core.tr("Select the bars or the system to space, then press Make linear. Click an image to align it.");
         }
@@ -162,15 +190,11 @@ ExtensionBlank {
         Column {
             id: footer
             width: parent.width
-            spacing: 12
+            spacing: 10
 
-            StyledTextLabel {
-                width: parent.width
-                visible: root.status !== ""
-                horizontalAlignment: Text.AlignLeft
-                wrapMode: Text.WordWrap
-                opacity: 0.7
-                text: root.status
+            SectionTitle {
+                text: Core.tr("Spacing")
+                hint: Core.tr("Puts the selected bars on an even time grid.")
             }
 
             // Hand-drawn: MuseApi.Controls' CheckBox fails to load in MuseScore 4.7.7
@@ -241,49 +265,138 @@ ExtensionBlank {
                 }
             }
 
-            // shown while an image is selected: align it to its whole system, or to a number of bars
-            // from its anchor bar
-            Column {
-                spacing: 8
-                visible: root.image !== null
+            // the picture page: lines out, pictures in, see clipboard.js
+            SectionTitle {
+                text: Core.tr("Pictures")
+                hint: Core.tr("Waveforms and spectrograms of your recording, made in the picture page and pasted onto their lines.")
+            }
+
+            Row {
+                spacing: 12
 
                 FlatButton {
-                    text: root.image ? Core.tr("Align to whole system (bars %1)",
-                                               Core.barsLabel(root.image.firstBar, root.image.lastBar)) : ""
-                    accentButton: true
-                    onClicked: root.alignSelected(0)
+                    text: Core.tr("Picture page")
+                    // the copy of web/index.html that install.sh puts next to this file
+                    onClicked: api.interactive.openUrl(Qt.resolvedUrl("pictures.html"))
                 }
 
-                Row {
-                    spacing: 8
-
-                    FlatButton {
-                        text: "\u2212"
-                        enabled: root.barCount > 1
-                        onClicked: root.barCount--
+                FlatButton {
+                    text: Core.tr("Copy times")
+                    enabled: root.rows.length > 0
+                    onClicked: {
+                        root.copyText(Core.linesText(root.rows));
+                        root.status = Core.trn("Copied the times of %n line: paste them into the picture page.",
+                                               root.rows.length);
                     }
+                }
 
-                    StyledTextLabel {
-                        width: 76
-                        height: 30
-                        verticalAlignment: Text.AlignVCenter
-                        text: Core.trn("%n bar", root.barCount)
-                    }
-
-                    FlatButton {
-                        text: "+"
-                        enabled: root.image !== null && root.image.bar + root.barCount - 1 < root.image.lastBar
-                        onClicked: root.barCount++
-                    }
-
-                    FlatButton {
-                        text: !root.image ? ""
-                            : root.barCount === 1 ? Core.tr("Align to bar %1", root.image.bar)
-                            : Core.tr("Align to bars %1", Core.barsLabel(root.image.bar, root.lastOfCount()))
-                        onClicked: root.alignSelected(root.barCount)
-                    }
+                FlatButton {
+                    text: Core.tr("Paste picture")
+                    accentButton: true
+                    enabled: api.engraving.curScore !== null
+                    onClicked: root.pastePicture()
                 }
             }
+
+            // align the selected picture to its whole system, or to a number of bars from its anchor bar
+            SectionTitle {
+                text: Core.tr("Align picture")
+                hint: root.image ? Core.tr("Image on bar %1, in the system of bars %2.", root.image.bar,
+                                           Core.barsLabel(root.image.firstBar, root.image.lastBar))
+                                 : Core.tr("Click a picture in the score to align it.")
+            }
+
+            FlatButton {
+                visible: root.image !== null
+                text: root.image ? Core.tr("Align to whole system (bars %1)",
+                                           Core.barsLabel(root.image.firstBar, root.image.lastBar)) : ""
+                accentButton: true
+                onClicked: root.alignSelected(0)
+            }
+
+            Row {
+                visible: root.image !== null
+                spacing: 8
+
+                FlatButton {
+                    text: "\u2212"
+                    enabled: root.barCount > 1
+                    onClicked: root.barCount--
+                }
+
+                StyledTextLabel {
+                    width: 76
+                    height: 30
+                    verticalAlignment: Text.AlignVCenter
+                    text: Core.trn("%n bar", root.barCount)
+                }
+
+                FlatButton {
+                    text: "+"
+                    enabled: root.image !== null && root.image.bar + root.barCount - 1 < root.image.lastBar
+                    onClicked: root.barCount++
+                }
+
+                FlatButton {
+                    text: !root.image ? ""
+                        : root.barCount === 1 ? Core.tr("Align to bar %1", root.image.bar)
+                        : Core.tr("Align to bars %1", Core.barsLabel(root.image.bar, root.lastOfCount()))
+                    onClicked: root.alignSelected(root.barCount)
+                }
+            }
+
+            // the outcome of the last button, under everything
+            Rectangle {
+                width: parent.width
+                height: statusLabel.height + 16
+                visible: root.status !== ""
+                radius: 4
+                color: "transparent"
+                border.width: 1
+                border.color: api.theme.strokeColor
+
+                StyledTextLabel {
+                    id: statusLabel
+                    x: 8
+                    y: 8
+                    width: parent.width - 16
+                    horizontalAlignment: Text.AlignLeft
+                    wrapMode: Text.WordWrap
+                    text: root.status
+                }
+            }
+        }
+    }
+
+    // A section's heading: a thin line, its title, and what it does in one line.
+    component SectionTitle: Column {
+        property alias text: title.text
+        property string hint: ""
+        width: parent ? parent.width : 0
+        spacing: 4
+        topPadding: 6
+
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: title.color
+            opacity: 0.2
+        }
+
+        StyledTextLabel {
+            id: title
+            topPadding: 4
+            horizontalAlignment: Text.AlignLeft
+            font.bold: true
+        }
+
+        StyledTextLabel {
+            width: parent.width
+            visible: text !== ""
+            horizontalAlignment: Text.AlignLeft
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            text: parent.hint
         }
     }
 
@@ -414,7 +527,8 @@ ExtensionBlank {
                         Core.tr("Make linear puts the notes on an even time grid (spacing ratio 2)."),
                         Core.tr("From and To in the table are measured from the left page edge."),
                         Core.tr("A line too dense for this gives bars to the next one, unless bars are kept."),
-                        Core.tr("A picture: drag its file onto its first bar, click it, align it.")
+                        Core.tr("A picture: open the Picture page, Copy times, make it there, then Paste picture. "
+                                + "Or drag its file onto its first bar, click it and align it.")
                     ]
 
                     Row {

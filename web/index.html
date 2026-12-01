@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Grid pictures</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Waveform and spectrogram pictures for Time Grid</h1>
+<p>Pictures of a recording that run edge to edge from a line's first note to its end, so Time Grid can put them exactly over the bars.
+The recording stays on your computer: nothing is uploaded.</p>
+<ol>
+  <li>In Time Grid, select the bars and press <b>Copy times</b>, then paste them below.</li>
+  <li>Choose the recording.</li>
+  <li>Press <b>Copy picture</b> here, then <b>Paste picture</b> in Time Grid: the picture lands on its bars, aligned.
+      In Chrome and Edge, coming back here copies the next line; other browsers need a click on Copy picture.</li>
+</ol>
+
+<form id="form" autocomplete="off">
+  <fieldset class="wide">
+    <legend>Lines from Time Grid</legend>
+    <textarea id="lines" rows="2" autofocus placeholder="In Time Grid, select the bars and press Copy times, then paste here (Cmd+V or Ctrl+V)."></textarea>
+    <div id="lineList"></div>
+  </fieldset>
+
+  <fieldset class="wide">
+    <legend>Recording</legend>
+    <label>File <input type="file" id="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aif,.aiff"></label>
+    <small id="info">WAV and MP3 of any length are read piece by piece. Other formats (FLAC, OGG, M4A) are decoded whole, which for a long file takes a while and a lot of memory: convert those to WAV.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Time</legend>
+    <label>Start <input id="start" value="0:00.000" placeholder="m:ss.sss or seconds"></label>
+    <label>End <input id="end" placeholder="m:ss.sss or seconds"></label>
+    <label>Score 0:00 at <input id="offset" value="0:00.000"></label>
+    <small>Where the score's 0:00 is in the recording, when it does not start right away.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Size</legend>
+    <label><span>From <small>(mm)</small></span> <input id="from" type="number" step="0.1" value="0"></label>
+    <label><span>To <small>(mm)</small></span> <input id="to" type="number" step="0.1"></label>
+    <label><span>Height <small>(mm)</small></span> <input id="height" type="number" step="0.5" min="1" value="15"></label>
+    <label><span>Resolution <small>(dpi)</small></span> <input id="dpi" type="number" step="50" min="50" max="1200" value="300"></label>
+    <small id="pixels"></small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Picture</legend>
+    <label>Kind <select id="kind"><option value="spectrogram">Spectrogram</option><option value="waveform">Waveform</option></select></label>
+    <label>Colours <select id="palette">
+      <option value="ink">Black on clear</option>
+      <option value="paper">Black on white</option>
+      <option value="heat">Colour</option>
+    </select></label>
+    <div data-for="spectrogram">
+      <label>Frequencies <select id="scale"><option value="log">Logarithmic</option><option value="linear">Linear</option></select></label>
+      <label><span>Lowest <small>(Hz)</small></span> <input id="fmin" type="number" min="1" value="50"></label>
+      <label><span>Highest <small>(Hz)</small></span> <input id="fmax" type="number" min="2" value="8000"></label>
+      <label><span>Loudest <small>(dB)</small></span> <input id="top" type="number" step="1" value="-10"></label>
+      <label><span>Range <small>(dB)</small></span> <input id="range" type="number" step="5" min="10" value="70"></label>
+      <label>Window <select id="fft">
+        <option value="1024">1024: sharp in time</option>
+        <option value="2048" selected>2048</option>
+        <option value="4096">4096: sharp in pitch</option>
+        <option value="8192">8192</option>
+      </select></label>
+    </div>
+    <div data-for="waveform">
+      <label><span>Gain <small>(dB)</small></span> <input id="gain" type="number" step="1" value="0"></label>
+    </div>
+  </fieldset>
+</form>
+
+<div id="status"></div>
+<div id="preview" class="hidden"><canvas id="out"></canvas></div>
+<div id="actions" class="hidden">
+  <button id="copy" type="button">Copy picture</button>
+  <a id="download" href="#">Download PNG</a>
+</div>
+
+<!-- classic scripts, not modules: the extension opens this page from disk, where modules do not load -->
+<script src="src/time.js"></script>
+<script src="src/fft.js"></script>
+<script src="src/wav.js"></script>
+<script src="src/mp3.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/picture.js"></script>
+<script src="src/lines.js"></script>
+<script src="src/page.js"></script>
+</body>
+</html>

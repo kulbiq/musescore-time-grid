@@ -22,11 +22,11 @@ function systemsOf(eng) {
     }).join(" ");
 }
 
-// The image tests/add_image.py put on the first note of a bar.
+// The image on the first note or rest of a bar, top staff: where tests/add_image.py and Paste picture put it.
 function imageOnBar(eng, bar) {
     var score = eng.curScore, t = barTick(score, bar);
     var seg = score.findSegmentAtTick(eng.Segment.ChordRest, eng.fraction(t, WHOLE_TICKS));
-    var els = seg.elementAt(0).notes[0].elements;
+    var cr = seg.elementAt(0), els = cr.notes ? cr.notes[0].elements : seg.annotations;   // on a rest: its segment
     for (var i = 0; i < els.length; i++) {
         if (els[i].type === eng.Element.IMAGE) {
             return els[i];
@@ -286,4 +286,72 @@ function figure() {
         pictureTop: img.pagePos.y, pictureBottom: img.pagePos.y + img.bbox.height,
         staffTop: chord.pagePos.y, staffBottom: chord.pagePos.y + 4
     }));
+}
+
+// Headless checks of Paste picture. tests/run.sh first puts a 400 x 60 picture and its label on the
+// clipboard, as the picture page does:
+//   mscore -j job.json --extension "musescore://extensions/time_grid?action=paste"
+// Onto bar 3 over two bars, it starts with a note, and onto bar 5, made to start with a rest.
+var PASTED = [[3, 4], [5, 5]];
+
+function pasteCheck() {
+    var eng = api.engraving, score = eng.curScore;
+    var notes = score.findSegmentAtTick(eng.Segment.ChordRest, eng.fraction(barTick(score, 5), WHOLE_TICKS))
+        .elementAt(0).notes;
+    for (var i = 0; i < notes.length; i++) {
+        score.selection.select(notes[i], i > 0);
+    }
+    eng.cmd("delete");   // a chord without notes becomes a rest
+    var ok = !score.findSegmentAtTick(eng.Segment.ChordRest, eng.fraction(barTick(score, 5), WHOLE_TICKS))
+        .elementAt(0).notes;
+    PASTED.forEach(function (bars) {
+        var res = pastePicture(eng, bars[0], bars[1]), img = imageOnBar(eng, bars[0]);
+        var err = img ? imageError(eng, img, res) : Infinity, ratio = img ? img.imageWidth / img.imageHeight : 0;
+        api.log.info("time_grid paste bars " + bars.join("-") + ": " + JSON.stringify(res) + " error=" + err.toFixed(4)
+                     + "sp ratio=" + ratio.toFixed(3) + " status=" + pasteMessage(res));
+        ok = ok && res.pasted && res.aligned && err < TOLERANCE && Math.abs(ratio - 400 / 60) < 0.01;
+    });
+    // pressed twice: the bar has its picture, a second one must not be stacked on it
+    var twice = pastePicture(eng, 3, 4);
+    api.log.info("time_grid paste bars 3-4 again: " + JSON.stringify(twice) + " status=" + pasteMessage(twice));
+    ok = ok && twice.already && !twice.pasted;
+    // as dropped on the rest by hand: Make linear must take it out of automatic placement too
+    var onRest = imageOnBar(eng, 5);
+    score.startCmd("Drop image on a rest");
+    onRest.autoplace = true;
+    score.endCmd();
+    linearize(eng, barsRange(score, 5, 5), { keepBars: true });
+    api.log.info("time_grid paste: image on a rest after Make linear autoplace=" + onRest.autoplace);
+    ok = ok && !onRest.autoplace;
+    alignImage(eng, onRest, 1);   // back in place for pasteReload
+    var gone = pastePicture(eng, 999, 999);
+    api.log.info("time_grid paste bar 999: " + JSON.stringify(gone) + " status=" + pasteMessage(gone));
+    if (!(ok && gone.missing && !gone.pasted)) {
+        throw new Error("time_grid paste FAILED");
+    }
+}
+
+// The score pasteCheck saved, reloaded: the pasted pictures must still be there and in place.
+function pasteReload() {
+    var eng = api.engraving, ok = true;
+    PASTED.forEach(function (bars) {
+        var img = imageOnBar(eng, bars[0]);
+        var err = img ? imageError(eng, img, { firstBar: bars[0], lastBar: bars[1] }) : Infinity;
+        api.log.info("time_grid paste reloaded bars " + bars.join("-") + ": error=" + err.toFixed(4) + "sp");
+        ok = ok && err < TOLERANCE && img.bbox.width > 0;
+    });
+    if (!ok) {
+        throw new Error("time_grid paste reload FAILED");
+    }
+}
+
+// With only the label on the clipboard and no picture, Paste picture must leave the score alone.
+function pasteNothing() {
+    var eng = api.engraving, score = eng.curScore;
+    var res = pastePicture(eng, 3, 4);
+    var cr = score.findSegmentAtTick(eng.Segment.ChordRest, eng.fraction(barTick(score, 3), WHOLE_TICKS)).elementAt(0);
+    api.log.info("time_grid paste nothing: " + JSON.stringify(res) + " status=" + pasteMessage(res));
+    if (res.pasted || imageOnBar(eng, 3) || !cr.notes) {
+        throw new Error("time_grid paste nothing FAILED");
+    }
 }

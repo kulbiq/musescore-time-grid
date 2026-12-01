@@ -53,6 +53,30 @@
             "func": "edges"
         },
         {
+            "code": "paste",
+            "type": "macros",
+            "title": "Time Grid self-test (paste picture)",
+            "show_on_appmenu": false,
+            "path": "core.js",
+            "func": "pasteCheck"
+        },
+        {
+            "code": "pastereload",
+            "type": "macros",
+            "title": "Time Grid self-test (pasted picture reloaded)",
+            "show_on_appmenu": false,
+            "path": "core.js",
+            "func": "pasteReload"
+        },
+        {
+            "code": "pastenothing",
+            "type": "macros",
+            "title": "Time Grid self-test (paste without a picture)",
+            "show_on_appmenu": false,
+            "path": "core.js",
+            "func": "pasteNothing"
+        },
+        {
             "code": "figure",
             "type": "macros",
             "title": "Time Grid help figure (headless)",

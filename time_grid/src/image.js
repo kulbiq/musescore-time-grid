@@ -92,6 +92,7 @@ function alignImage(eng, img, barCount) {
 }
 
 // Takes the images on notes, rests and bars in range { t0, t1 } out of automatic placement.
+// An image dropped on a rest hangs on the rest's segment, among its annotations.
 // While an image takes part, it counts as part of its note and pushes the following notes away,
 // which makes linear spacing impossible. Returns how many images changed. Call inside a command.
 function releaseImages(eng, range) {
@@ -110,6 +111,7 @@ function releaseImages(eng, range) {
             if (s.segmentType !== CR) {
                 continue;
             }
+            release(s.annotations);
             for (var track = 0; track < score.ntracks; track++) {
                 var cr = s.elementAt(track);
                 if (cr) {
