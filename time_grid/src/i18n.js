@@ -8,7 +8,10 @@
 
 var TRANSLATIONS = {
     en: {
-        "%n bar": ["%n bar", "%n bars"]
+        "%n bar": ["%n bar", "%n bars"],
+        "Copied the times of %n line: paste them into the picture page.": [
+            "Copied the times of %n line: paste them into the picture page.",
+            "Copied the times of %n lines: paste them into the picture page."]
     },
     pl: {
         "Bars": "Takty",
@@ -35,8 +38,32 @@ var TRANSLATIONS = {
             "Od i Do w tabeli liczone są od lewej krawędzi strony.",
         "A line too dense for this gives bars to the next one, unless bars are kept.":
             "Zbyt gęsta linia oddaje takty następnej, chyba że takty mają zostać.",
-        "A picture: drag its file onto its first bar, click it, align it.":
-            "Obrazek: przeciągnij plik na jego pierwszy takt, kliknij i wyrównaj.",
+        ["A picture: open the Picture page, Copy times, make it there, then Paste picture. "
+            + "Or drag its file onto its first bar, click it and align it."]:
+            "Obrazek: otwórz Stronę obrazków, Kopiuj czasy, zrób go tam, potem Wklej obrazek. "
+            + "Albo przeciągnij plik na jego pierwszy takt, kliknij i wyrównaj.",
+        "Picture page": "Strona obrazków",
+        "Copy times": "Kopiuj czasy",
+        "Paste picture": "Wklej obrazek",
+        "Copied the times of %n line: paste them into the picture page.": [
+            "Skopiowano czasy %n linii: wklej je na stronie obrazków.",
+            "Skopiowano czasy %n linii: wklej je na stronie obrazków.",
+            "Skopiowano czasy %n linii: wklej je na stronie obrazków."],
+        "This score has no bar %1: is the picture from another score?":
+            "Ta partytura nie ma taktu %1: czy obrazek jest z innej partytury?",
+        "Bar %1 already has its picture: copy the next line in the picture page, or delete this one first.":
+            "Takt %1 ma już swój obrazek: skopiuj następną linię na stronie obrazków albo najpierw usuń ten.",
+        "Nothing to paste: press Copy picture in the picture page first.":
+            "Nie ma czego wkleić: najpierw naciśnij Kopiuj obrazek na stronie obrazków.",
+        "MuseScore did not paste the picture: click the score once, then press Paste picture again.":
+            "MuseScore nie wkleił obrazka: kliknij raz partyturę i naciśnij Wklej obrazek jeszcze raz.",
+        "Spacing": "Odstępy",
+        "Puts the selected bars on an even time grid.": "Stawia zaznaczone takty na równej siatce czasu.",
+        "Pictures": "Obrazki",
+        "Waveforms and spectrograms of your recording, made in the picture page and pasted onto their lines.":
+            "Przebiegi i spektrogramy twojego nagrania, robione na stronie obrazków i wklejane na ich linie.",
+        "Align picture": "Wyrównaj obrazek",
+        "Click a picture in the score to align it.": "Kliknij obrazek w partyturze, żeby go wyrównać.",
         "Reset": "Resetuj",
         "Reset all": "Resetuj wszystko",
         "Removed the spacing adjustments from the selection.": "Usunięto zmiany odstępów z zaznaczenia.",

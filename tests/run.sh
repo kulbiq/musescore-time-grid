@@ -8,7 +8,11 @@ node --test --test-reporter=dot tests/*.test.js
 M="${MSCORE:-/Applications/MuseScore 4.app/Contents/MacOS/mscore}"
 out="$PWD/tests/out"
 rm -rf "$out" && mkdir -p "$out"
+installed="$HOME/Library/Application Support/MuseScore/MuseScore4/extensions/time_grid"
+# a copy installed only for the tests goes again afterwards, so it does not sit next to the user's
+[ -e "$installed" ] || trap 'rm -rf "$installed"' EXIT
 ./install.sh >/dev/null
+test -f "$installed/pictures.html" || { echo "FAILED: the picture page is not installed"; exit 1; }
 python3 tests/make_score.py "$out/test.musicxml"
 "$M" -o "$out/plain.mscz" "$out/test.musicxml" >/dev/null 2>&1
 python3 tests/add_image.py "$out/plain.mscz" "$out/before.mscz"
@@ -32,6 +36,26 @@ echo "[{\"in\":\"$out/edges.mscz\",\"out\":\"$out/edges-after.mscz\"}]" > "$out/
 "$M" -j "$out/job4.json" --extension "musescore://extensions/time_grid?action=edges" >/dev/null 2>&1 || true
 show
 test -f "$out/edges-after.mscz" || { echo "FAILED: signatures and repeats"; exit 1; }
+# Paste picture: a picture and its label on the clipboard, as the picture page leaves them.
+# This replaces whatever was on the clipboard.
+clip() {   # clip <png file or ""> <text>
+    osascript -l JavaScript -e 'function run(a) { ObjC.import("AppKit"); var pb = $.NSPasteboard.generalPasteboard;
+        pb.clearContents; if (a[0]) pb.setDataForType($.NSData.dataWithContentsOfFile(a[0]), $.NSPasteboardTypePNG);
+        pb.setStringForType(a[1], $.NSPasteboardTypeString); }' "$1" "$2"
+}
+run() {   # run <action> <in> <out>
+    echo "[{\"in\":\"$2\",\"out\":\"$3\"}]" > "$out/job-$1.json"
+    "$M" -j "$out/job-$1.json" --extension "musescore://extensions/time_grid?action=$1" >/dev/null 2>&1 || true
+    show
+    test -f "$3" || { echo "FAILED: $1"; exit 1; }
+}
+python3 -c 'import sys; sys.path.insert(0, "tests"); import add_image; open(sys.argv[1], "wb").write(add_image.png(400, 60))' "$out/picture.png"
+clip "$out/picture.png" "Time Grid picture: bars 3-4"
+run paste "$out/plain.mscz" "$out/pasted.mscz"
+run pastereload "$out/pasted.mscz" "$out/pasted-reloaded.mscz"
+clip "" "Time Grid picture: bars 3-4"
+run pastenothing "$out/plain.mscz" "$out/pasted-nothing.mscz"
 "$M" -r 100 -o "$out/before.png" "$out/before.mscz" >/dev/null 2>&1
 "$M" -r 100 -o "$out/after.png" "$out/after.mscz" >/dev/null 2>&1
+"$M" -r 100 -o "$out/pasted.png" "$out/pasted.mscz" >/dev/null 2>&1
 echo "OK - see $out"

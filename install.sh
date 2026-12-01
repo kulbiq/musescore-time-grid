@@ -13,4 +13,5 @@ rm -rf "$dest"
 mkdir -p "$dest"
 cp "$src/manifest.json" "$src"/*.qml "$src"/*.png "$dest/"
 cat "$src"/src/*.js > "$dest/core.js"
+cp "$(dirname "$0")/web/index.html" "$dest/pictures.html"   # the picture page, opened by the dialog
 echo "Installed to $dest - restart MuseScore, then enable it in Home > Plugins."

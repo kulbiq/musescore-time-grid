@@ -34,12 +34,25 @@ The table shows, for each line, when it starts and ends and where (From and To, 
 
 ### Waveforms and spectrograms
 
+The picture page makes them from your recording, one per line, and hands them to Time Grid through the clipboard.
+It comes with the extension and opens in your browser; the recording stays on your computer.
+
+1. Space the bars first, then select them, press **Picture page** and **Copy times**.
+2. Paste into the page and choose the recording (WAV and MP3 of any length work well).
+3. Press **Copy picture** in the page, then **Paste picture** in Time Grid.
+   The picture lands on the first bar of its line, aligned.
+4. Go back to the page for the next line.
+   In Chrome and Edge, coming back copies it by itself; in other browsers, press **Copy picture** again.
+   Any return to the page moves on a line: the line buttons go back to one.
+
+A picture from anywhere else works too:
+
 1. Drag the picture file onto the bar where it should start.
 2. Click the picture.
 3. Press **Align to whole system**, or pick a number of bars and press **Align to bars**.
 
 The picture is scaled to run exactly from the first note to the end of those bars, just above the staff.
-Space the bars first: after changing the spacing, align the picture again.
+After changing the spacing, align the picture again.
 If the picture runs into the line above, add space above the staff, for example with a staff spacer.
 
 ### Good to know
@@ -53,10 +66,16 @@ If the picture runs into the line above, add space above the staff, for example 
 ## For developers
 
 - `./install.sh` builds the extension into MuseScore's extensions folder (macOS).
+  Remove an installed `.mext` copy first: both have the same name in MuseScore.
   The files in `time_grid/src` are joined into one `core.js`.
 - `node --test tests/*.test.js` runs the unit tests, `tests/run.sh` the end-to-end tests in the real MuseScore.
   GitHub Actions runs both on every push, the end-to-end tests on macOS with the MuseScore version set in `.github/workflows/tests.yml`.
+- `node tests/web_check.mjs` checks the picture page in headless Chrome: clicks at known times in WAV, MP3 and FLAC files must land in the right pixel column.
+  It needs Google Chrome and ffmpeg, so it is not part of CI yet.
+- The page and the extension talk through the clipboard, see `time_grid/src/clipboard.js`: MuseScore 4.7 gives extensions no other way to load a picture.
+  `tests/run.sh` checks Paste picture with a picture put on the clipboard, so it replaces whatever was there.
 - `tools/release.sh` builds the release file, a zip with `manifest.json` at its root named `.mext`, which MuseScore installs when it is dropped on its window.
+  It holds the picture page, `web/index.html`, as `pictures.html`.
   `tools/make_figure.py` renders the help figure.
 - How it works is described at the top of each file in `time_grid/src`, starting with `linearize.js`.
 - Translations live in `time_grid/src/i18n.js`; the unit tests report every missing text.
