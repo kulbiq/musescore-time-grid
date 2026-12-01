@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test tests/*.test.js
+      - run: node --test tests/*.test.js tests/*.test.mjs
 
   # The extension in the real MuseScore Studio, the same version as it is developed with.
   end-to-end:

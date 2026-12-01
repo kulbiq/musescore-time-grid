@@ -4,7 +4,7 @@
 # before/after PNGs into tests/out.
 set -e
 cd "$(dirname "$0")/.."
-node --test --test-reporter=dot tests/*.test.js
+node --test --test-reporter=dot tests/*.test.js tests/*.test.mjs
 M="${MSCORE:-/Applications/MuseScore 4.app/Contents/MacOS/mscore}"
 out="$PWD/tests/out"
 rm -rf "$out" && mkdir -p "$out"

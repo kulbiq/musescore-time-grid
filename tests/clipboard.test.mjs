@@ -1,15 +1,10 @@
 // The texts the dialog and the picture page pass through the clipboard (time_grid/src/clipboard.js).
-// Run with: node --test tests/*.test.js
-const test = require("node:test");
-const assert = require("node:assert");
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
+// Run with: node --test tests/*.test.js tests/*.test.mjs
+import test from "node:test";
+import assert from "node:assert";
+import { extension } from "./lib/modules.mjs";
 
-const core = vm.createContext({});
-for (const file of ["report.js", "clipboard.js"]) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../time_grid/src", file), "utf8"), core);
-}
+const core = extension();
 
 test("lines are a header and one tab-separated row per line", () => {
     const text = core.linesText([

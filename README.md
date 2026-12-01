@@ -68,10 +68,14 @@ If the picture runs into the line above, add space above the staff, for example 
 - `./install.sh` builds the extension into MuseScore's extensions folder (macOS).
   Remove an installed `.mext` copy first: both have the same name in MuseScore.
   The files in `time_grid/src` are joined into one `core.js`.
-- `node --test tests/*.test.js` runs the unit tests, `tests/run.sh` the end-to-end tests in the real MuseScore.
+- `node --test tests/*.test.js tests/*.test.mjs` runs the unit tests, `tests/run.sh` the end-to-end tests in the real MuseScore.
   GitHub Actions runs both on every push, the end-to-end tests on macOS with the MuseScore version set in `.github/workflows/tests.yml`.
-- `node tests/web_check.mjs` checks the picture page in headless Chrome: clicks at known times in WAV, MP3 and FLAC files must land in the right pixel column.
-  It needs Google Chrome and ffmpeg, so it is not part of CI yet.
+- The picture page is `web/index.html` with `web/style.css` and one plain script per concern in `web/src`, each described at its top: reading WAV and MP3, drawing, the texts shared with the extension, and `page.js` wiring them to the page.
+  They are plain scripts, not modules, because the extension opens the page from disk, where browsers do not load modules.
+  `install.sh` puts them all into one `pictures.html` with `tools/build_page.py`.
+- `node --test tests/web_e2e.mjs` checks the picture page in headless Chrome: MP3 and FLAC decoding, and the round trip through the clipboard.
+  It needs Google Chrome and ffmpeg, so it is not part of CI yet; the unit tests cover the rest of the page in node.
+  Test helpers live in `tests/lib`.
 - The page and the extension talk through the clipboard, see `time_grid/src/clipboard.js`: MuseScore 4.7 gives extensions no other way to load a picture.
   `tests/run.sh` checks Paste picture with a picture put on the clipboard, so it replaces whatever was there.
 - `tools/release.sh` builds the release file, a zip with `manifest.json` at its root named `.mext`, which MuseScore installs when it is dropped on its window.
