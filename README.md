@@ -80,6 +80,8 @@ If the picture runs into the line above, add space above the staff, for example 
   `tests/run.sh` checks Paste picture with a picture put on the clipboard, so it replaces whatever was there.
 - `tools/release.sh` builds the release file, a zip with `manifest.json` at its root named `.mext`, which MuseScore installs when it is dropped on its window.
   It holds the picture page, `web/index.html`, as `pictures.html`.
+  CI builds it on every run (the `time_grid-mext` artifact, to try a change before it is released).
+  To release, raise `version` in `time_grid/manifest.json`, then push an annotated tag `v<version>` whose message is the release notes: the Release workflow builds the `.mext` and publishes the release.
   `tools/make_figure.py` renders the help figure.
 - How it works is described at the top of each file in `time_grid/src`, starting with `linearize.js`.
 - Translations live in `time_grid/src/i18n.js`; the unit tests report every missing text.

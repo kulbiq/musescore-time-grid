@@ -1,0 +1,25 @@
+name: Release
+
+# A pushed tag v<version> becomes a GitHub release with time_grid-<version>.mext, built by
+# tools/release.sh. The release notes are the tag's message: git tag -a v1.2.0 -F notes.md
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: git fetch --force origin "$GITHUB_REF:$GITHUB_REF"   # the annotated tag, not the commit checkout leaves
+      - name: Build the .mext
+        run: |
+          mext=$(tools/release.sh)
+          test "$mext" = "dist/time_grid-${GITHUB_REF_NAME#v}.mext" || { echo "tag $GITHUB_REF_NAME does not match $mext"; exit 1; }
+          echo "MEXT=$mext" >> "$GITHUB_ENV"
+      - run: gh release create "$GITHUB_REF_NAME" "$MEXT" --title "Time Grid ${GITHUB_REF_NAME#v}" --notes-from-tag --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

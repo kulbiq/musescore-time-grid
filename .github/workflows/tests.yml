@@ -19,6 +19,11 @@ jobs:
         with:
           node-version: 24
       - run: node --test tests/*.test.js tests/*.test.mjs
+      - run: tools/release.sh
+      - uses: actions/upload-artifact@v7   # the extension as this commit would release it, to try before a release
+        with:
+          name: time_grid-mext
+          path: dist/*.mext
 
   # The picture page in headless Chrome: MP3 and FLAC decoding, and the clipboard.
   browser:
