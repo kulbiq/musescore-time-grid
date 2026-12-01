@@ -21,10 +21,22 @@ function scoreEnd(score) {
     return last.tick.ticks + last.ticks.ticks;
 }
 
-// Lays out the whole score. Partial layout can break systems differently from the full one.
+// Lays out the whole score.
 function layoutAll(eng) {
-    var score = eng.curScore;
-    score.doLayout(eng.fraction(0, WHOLE_TICKS), eng.fraction(scoreEnd(score), WHOLE_TICKS));
+    layoutRange(eng, { t0: 0, t1: scoreEnd(eng.curScore) });
+}
+
+// Lays out the bars in range { t0, t1 } and what they push along: MuseScore starts at the system
+// before them and goes on until a page ends with the same bar as before, as it does after an edit.
+// In a long score this takes milliseconds where the whole score takes a few hundred.
+function layoutRange(eng, range) {
+    eng.curScore.doLayout(eng.fraction(range.t0, WHOLE_TICKS), eng.fraction(range.t1, WHOLE_TICKS));
+}
+
+// The ticks of a system's bars, as a range for layoutRange.
+function systemRange(sys) {
+    var ms = sys.measures, last = ms[ms.length - 1];
+    return { t0: ms[0].tick.ticks, t1: last.tick.ticks + last.ticks.ticks };
 }
 
 // Bar numbers count measures from 1, as the dialog shows them.

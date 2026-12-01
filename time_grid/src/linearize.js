@@ -125,6 +125,7 @@ function correct(sys, collapse) {
 // depends on MuseScore's minimum distances, and past them it does not move at all. The line is
 // justified, so moving a group also shifts the downbeat the other way: a downbeat after a group
 // moves alone while it can, see noteAlone.
+// relayout(sys) lays out the system again.
 // Returns the system's remaining error.
 function sweep(sys, relayout, collapse) {
     var p = sys.points;
@@ -136,7 +137,7 @@ function sweep(sys, relayout, collapse) {
                 if (!applyGap(p, i, change, collapse, downbeat)) {
                     continue;
                 }
-                relayout();
+                relayout(sys);
                 if (!downbeat) {
                     continue;
                 }
@@ -145,7 +146,7 @@ function sweep(sys, relayout, collapse) {
             var rest = noteShift(p, i, change, collapse);
             if (Math.abs(rest) > TOLERANCE / 4) {
                 p[i].seg.leadingSpace = Number(p[i].seg.leadingSpace) + rest;
-                relayout();
+                relayout(sys);
             }
         }
         snapshot(sys);
@@ -176,9 +177,22 @@ function moveBars(score, systems) {
     return false;
 }
 
+// Sets each system's .error and returns the systems: Infinity for the ones `skip` (a predicate)
+// leaves out and, when bars may move, for those whose barlines or signatures are out of place.
+function measure(systems, skip, collapse) {
+    systems.forEach(function (sys) {
+        sys.error = skip(sys, -1) ? Infinity : gridError(sys.points);
+        // with bars kept anything goes, so only spacing that moves bars checks the barlines
+        if (!collapse && !barlinesFit(sys.points)) {
+            sys.error = Infinity;
+        }
+    });
+    return systems;
+}
+
 // One attempt at the current system layout. Lays out, then corrects every system that is not
 // in `skip` (a predicate). Returns the systems, each with .error set (Infinity for skipped ones).
-// collapse: see splitGap.
+// relayout() lays out the range, relayout(sys) one system. collapse: see splitGap.
 function attempt(eng, range, relayout, skip, collapse) {
     var systems;
     for (var pass = 0; pass < PASSES; pass++) {
@@ -192,24 +206,15 @@ function attempt(eng, range, relayout, skip, collapse) {
             correct(sys, collapse);
         });
     }
-    function measure(sys) {
-        sys.error = skip(sys, -1) ? Infinity : gridError(sys.points);
-        // with bars kept anything goes, so only spacing that moves bars checks the barlines
-        if (!collapse && !barlinesFit(sys.points)) {
-            sys.error = Infinity;
-        }
-    }
-    systems.forEach(function (sys) {
-        measure(sys);
+    measure(systems, skip, collapse).forEach(function (sys) {
         if (sys.error >= TOLERANCE && sys.error < Infinity) {
             sweep(sys, relayout, collapse);
         }
     });
     // Every sweep lays out again, and with bars moving that can move bars between lines measured
     // before it. So every line is measured again on the final layout.
-    systems = collect(eng, range);
-    systems.forEach(measure);
-    return systems;
+    relayout();
+    return measure(collect(eng, range), skip, collapse);
 }
 
 // Makes spacing linear in range { t0, t1 } of the current score.
@@ -220,12 +225,17 @@ function attempt(eng, range, relayout, skip, collapse) {
 // Returns { error, failed }: the worst remaining error in spatium among the systems that worked,
 // and the systems that could not be made linear and were left alone, as [{ firstBar, lastBar }].
 // Runs as a single undoable command.
-// ponytail: every pass lays out the whole score, because MuseScore's partial layout can break
-// systems differently from the full layout. Fine for selections, slow for whole long scores.
+// Each change lays out only the range or the system it is in, see layoutRange: in a score of
+// hundreds of bars a whole layout takes a few hundred milliseconds, and a line takes dozens of them.
 function linearize(eng, range, options) {
-    var score = eng.curScore, keepBars = options.keepBars;
-    function relayout() {
-        layoutAll(eng);
+    var score = eng.curScore, keepBars = options.keepBars, whole = false;
+    function relayout(sys) {
+        if (whole) {
+            whole = false;
+            layoutAll(eng);
+        } else {
+            layoutRange(eng, sys ? systemRange(sys) : range);
+        }
     }
     var failed = [], err = 0, dense = {};
     // with bars kept, no system fails: what squeezing cannot close is reported as the error
@@ -245,6 +255,7 @@ function linearize(eng, range, options) {
                 }
             }
             score.style.setValue("measureSpacing", 2);
+            whole = true;   // the style changes every system
         }
         systems.forEach(function (sys) {
             sys.measures[0].parent.isLocked = keepBars;
@@ -265,6 +276,9 @@ function linearize(eng, range, options) {
                 break;
             }
         }
+        // The result is measured on a layout of the whole score, as the score looks when it is opened again.
+        layoutAll(eng);
+        systems = measure(collect(eng, range), skipDense, keepBars);
         systems.forEach(function (sys) {
             if (sys.error < tolerance) {
                 err = Math.max(err, sys.error);

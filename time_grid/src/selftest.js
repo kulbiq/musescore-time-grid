@@ -16,6 +16,21 @@ function wholeScore(score) {
     return { t0: 0, t1: scoreEnd(score) };
 }
 
+// How many times fn lays out the whole score.
+function wholeLayouts(fn) {
+    var n = 0, real = layoutAll;
+    layoutAll = function (eng) {
+        n++;
+        real(eng);
+    };
+    try {
+        fn();
+    } finally {
+        layoutAll = real;
+    }
+    return n;
+}
+
 function systemsOf(eng) {
     return collect(eng, wholeScore(eng.curScore)).map(function (sys) {
         return sys.firstBar + "-" + sys.lastBar;
@@ -62,8 +77,13 @@ function selftest() {
     var beforeDense = { t0: 0, t1: barTick(score, DENSE_BAR) };
     var before = maxError(collect(eng, beforeDense));
 
-    // bars 2-3 only: one system closed by its final barline, one by the next note
-    var part = linearize(eng, { t0: WHOLE_TICKS, t1: 3 * WHOLE_TICKS }, { keepBars: true });
+    // bars 2-3 only: one system closed by its final barline, one by the next note.
+    // While it is corrected, a line lays out only itself: the whole score is laid out once for the
+    // new spacing ratio and once to measure the result. In a long score a whole layout takes
+    // a few hundred milliseconds, and correcting a line takes dozens of layouts.
+    var part, partWhole = wholeLayouts(function () {
+        part = linearize(eng, { t0: WHOLE_TICKS, t1: 3 * WHOLE_TICKS }, { keepBars: true });
+    });
 
     // keep bars: no bar may change system, and every bar must be linear, the dense one too:
     // its notes, barline and signatures may run into each other
@@ -78,9 +98,10 @@ function selftest() {
     var mvSystems = systemsOf(eng);
 
     api.log.info("time_grid selftest: before=" + before.toFixed(3) + "sp partial=" + JSON.stringify(part)
+                 + " whole layouts=" + partWhole
                  + " keepBars=" + JSON.stringify(kept) + " err=" + keptError.toFixed(4) + " systems=" + systems + " -> " + keptSystems
                  + " move=" + JSON.stringify(mv) + " err=" + mvError.toFixed(4) + " systems=" + mvSystems);
-    ok = ok && before > 1 && part.failed.length === 0 && part.error < TOLERANCE
+    ok = ok && before > 1 && part.failed.length === 0 && part.error < TOLERANCE && partWhole <= 2
         && kept.failed.length === 0 && keptError < KEEP_BARS_TOLERANCE && keptSystems === systems
         && mv.failed.length === 0 && mvError < TOLERANCE && mvSystems !== systems;
 

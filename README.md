@@ -60,13 +60,14 @@ If the picture runs into the line above, add space above the staff, for example 
 - Make linear sets the score's spacing ratio (Format > Style) to 2 and locks systems, so the rest of the score keeps its layout.
   Reset all restores both.
 - Times ignore repeats.
-- On a long score, work a few systems at a time: the whole score is laid out again on every pass.
+- On a long score, Make linear takes about a second a line.
 - The window speaks English and Polish, following MuseScore's language.
 
 ## For developers
 
 - `./install.sh` builds the extension into MuseScore's extensions folder (macOS).
   Remove an installed `.mext` copy first: both have the same name in MuseScore.
+  `tests/run.sh` installs a copy of its own under another name, so it tests this code whatever is installed.
   The files in `time_grid/src` are joined into one `core.js`.
 - `node --test tests/*.test.js tests/*.test.mjs` runs the unit tests, `tests/run.sh` the end-to-end tests in the real MuseScore.
   GitHub Actions runs both on pushes to main and on pull requests, the end-to-end tests on macOS with the MuseScore version set in `.github/workflows/tests.yml`.
